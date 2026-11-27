@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cloud Task Board</title>
+  <style>
+    :root{font-family:Inter,system-ui,Segoe UI,sans-serif;color:#172033;background:#f3f6fb}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px}.card{width:min(100%,620px);background:white;border:1px solid #e4e9f2;border-radius:20px;padding:32px;box-shadow:0 18px 50px #1e35500d}header{display:flex;gap:14px;align-items:center;margin-bottom:25px}.icon{height:48px;width:48px;display:grid;place-items:center;background:#eaf1ff;border-radius:14px;font-size:24px}h1{margin:0;font-size:25px}p{margin:5px 0 0;color:#65718a}.form{display:flex;gap:10px;margin:24px 0}input{min-width:0;flex:1;padding:13px 14px;border:1px solid #d8dfeb;border-radius:10px;font-size:15px}button{border:0;border-radius:10px;padding:0 18px;background:#2563eb;color:white;font-weight:650;font-size:14px;cursor:pointer}button:hover{background:#1d4ed8}.list{display:grid;gap:9px}.row{display:flex;align-items:center;gap:12px;padding:13px 14px;border:1px solid #e9edf4;border-radius:11px}.row span{flex:1;overflow-wrap:anywhere}.row.done span{text-decoration:line-through;color:#8b95a7}.check{height:20px;width:20px;padding:0;border:2px solid #c3ccda;border-radius:6px;background:white}.check.active{background:#2563eb;border-color:#2563eb}.remove{background:transparent;color:#8b95a7;padding:6px 8px;font-size:18px}.remove:hover{background:#fff0f0;color:#dc2626}.status{font-size:13px;color:#68758c;min-height:20px;margin-top:14px}.tag{margin-left:auto;font-size:12px;color:#486080;background:#f0f4fa;padding:6px 9px;border-radius:20px}@media(max-width:480px){.card{padding:23px}.tag{display:none}.form button{padding:0 13px}}
+  </style>
+</head>
+<body><main class="card">
+  <header><div class="icon">☁️</div><div><h1>Cloud Task Board</h1><p>A tiny project, running on AWS</p></div><span class="tag">EC2 + S3</span></header>
+  <form class="form" id="form"><input id="title" maxlength="120" placeholder="What needs doing?" autocomplete="off" required><button>Add task</button></form>
+  <section class="list" id="list" aria-live="polite"></section><div class="status" id="status">Connecting to your task list…</div>
+</main>
+<script>
+const list=document.querySelector('#list'),status=document.querySelector('#status');
+async function api(url,options={}){const response=await fetch(url,{headers:{'Content-Type':'application/json'},...options});const data=await response.json();if(!response.ok)throw new Error(data.error||'Request failed');return data}
+function show(tasks){list.replaceChildren();if(!tasks.length){const empty=document.createElement('p');empty.textContent='No tasks yet. Add one above to get started.';list.append(empty)}for(const task of tasks){const row=document.createElement('div');row.className='row'+(task.done?' done':'');const check=document.createElement('button');check.className='check'+(task.done?' active':'');check.setAttribute('aria-label',task.done?'Mark incomplete':'Mark complete');check.onclick=()=>run(()=>api('/api/tasks/'+task.id,{method:'PATCH'}).then(show));const label=document.createElement('span');label.textContent=task.title;const del=document.createElement('button');del.className='remove';del.textContent='×';del.setAttribute('aria-label','Delete task');del.onclick=()=>run(()=>api('/api/tasks/'+task.id,{method:'DELETE'}).then(show));row.append(check,label,del);list.append(row)}status.textContent=tasks.length+' task'+(tasks.length===1?'':'s')+' · saved in Amazon S3'}
+async function run(action){status.textContent='Saving…';try{await action()}catch(error){status.textContent='Could not save: '+error.message}}
+document.querySelector('#form').onsubmit=event=>{event.preventDefault();const input=document.querySelector('#title'),title=input.value.trim();if(!title)return;run(()=>api('/api/tasks',{method:'POST',body:JSON.stringify({title})}).then(tasks=>{input.value='';show(tasks)}))};
+run(()=>api('/api/tasks').then(show));
+</script></body></html>

@@ -2,6 +2,13 @@
 
 A small task-list web app for a one-hour team demo. The app runs on an EC2 Linux instance; tasks are stored in an S3 object. The EC2 instance gets S3 access through an IAM role, so there are no access keys in the code.
 
+ 
+
+## Live demo
+
+Open the app at: [http://18.234.132.128](http://18.234.132.128)
+
+
 ## AWS services demonstrated
 
 | Service | Practical use in this project |
